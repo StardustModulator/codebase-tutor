@@ -1,0 +1,55 @@
+import json
+
+from typer.testing import CliRunner
+
+from fakes import FakeLLM
+from handlers import budget_out_after, good_handler
+from tutor_engine import cli
+from tutor_engine.cli import app, estimate_usd, run_ingest
+from tutor_engine.llm import Ledger
+from tutor_engine.models import CoursePlan
+
+
+def test_ingest_writes_all_outputs(git_tinyrepo, tmp_path):
+    course_dir = run_ingest(str(git_tinyrepo), tmp_path, FakeLLM(good_handler), Ledger(5))
+    names = {p.name for p in course_dir.iterdir()}
+    assert names == {"course.json", "graph.json", "summaries.json", "course.md", "report.json"}
+    CoursePlan.model_validate_json((course_dir / "course.json").read_text())
+
+
+def test_unparseable_file_is_reported(git_repo_with_broken_file, tmp_path):
+    course_dir = run_ingest(str(git_repo_with_broken_file), tmp_path, FakeLLM(good_handler), Ledger(5))
+    report = json.loads((course_dir / "report.json").read_text())
+    assert {"path": "broken.py", "reason": "does not parse"} in report["skipped"]
+
+
+def test_estimate_is_positive(tiny_snapshot):
+    assert estimate_usd(tiny_snapshot) > 0
+
+
+def test_cli_estimate_prints_lines_and_cost(git_tinyrepo, tmp_path):
+    result = CliRunner().invoke(app, ["estimate", str(git_tinyrepo), "--out", str(tmp_path)])
+    assert result.exit_code == 0 and "3 files" in result.output and "USD" in result.output
+
+
+def test_cli_empty_repo_exits_2_and_calls_nothing(git_empty_repo, tmp_path, fake_llm_patch):
+    result = CliRunner().invoke(app, ["ingest", str(git_empty_repo), "--out", str(tmp_path)])
+    assert result.exit_code == 2 and fake_llm_patch.calls == []
+
+
+def test_cli_missing_key_exits_2_with_message(git_tinyrepo, tmp_path, monkeypatch):
+    monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
+    result = CliRunner().invoke(app, ["ingest", str(git_tinyrepo), "--out", str(tmp_path)])
+    assert result.exit_code == 2 and "ANTHROPIC_API_KEY" in result.output
+
+
+def test_cli_budget_stop_then_rerun_resumes(git_tinyrepo, tmp_path, monkeypatch):
+    monkeypatch.setattr(cli, "make_llm", lambda m: (FakeLLM(budget_out_after(2)), Ledger(m)))
+    first = CliRunner().invoke(app, ["ingest", str(git_tinyrepo), "--out", str(tmp_path)])
+    assert first.exit_code == 3 and "--max-usd" in first.output
+    assert list(tmp_path.glob("*/report.json"))
+    llm = FakeLLM(good_handler)
+    monkeypatch.setattr(cli, "make_llm", lambda m: (llm, Ledger(m)))
+    second = CliRunner().invoke(app, ["ingest", str(git_tinyrepo), "--out", str(tmp_path)])
+    assert second.exit_code == 0
+    assert len([c for c in llm.calls if c.model == "claude-haiku-5-5"]) == 1

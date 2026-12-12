@@ -104,3 +104,23 @@ def tiny_snapshot(tinyrepo):
 @pytest.fixture
 def tiny_files(tiny_snapshot):
     return {f.path: f for f in tiny_snapshot.files}
+
+
+@pytest.fixture
+def git_repo_with_broken_file(tmp_path_factory) -> Path:
+    path = tmp_path_factory.mktemp("src") / "brokenrepo"
+    shutil.copytree(FIXTURE, path)
+    write(path / "broken.py", "def f(:\n")
+    return make_git_repo(path)
+
+
+@pytest.fixture
+def fake_llm_patch(monkeypatch):
+    from fakes import FakeLLM
+    from handlers import good_handler
+    from tutor_engine import cli
+    from tutor_engine.llm import Ledger
+
+    llm = FakeLLM(good_handler)
+    monkeypatch.setattr(cli, "make_llm", lambda max_usd: (llm, Ledger(max_usd)))
+    return llm
