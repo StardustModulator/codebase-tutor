@@ -74,4 +74,4 @@ Read `courses/ultralytics-<commit>/course.md`, score it with `engine/docs/qualit
 
 ## Prompt to start the next session
 
-> Read CLAUDE.md, docs/HANDOFF.md, docs/design.md and docs/roadmap.md. Run the engine tests to confirm they pass. Then do the first steps under "First test repo: ultralytics" in the handoff, test first: add the --subdir option, and tell me the exact commands to run the quality gate with my own key. Do not write plan 2 until I have scored a course.
+> Read CLAUDE.md, docs/HANDOFF.md, docs/context.md, docs/design.md and docs/roadmap.md. Run the engine tests to confirm they pass. Then do the first steps under "First test repo: ultralytics" in the handoff, test first: add the --subdir option, and tell me the exact commands to run the quality gate with my own key. Do not write plan 2 until I have scored a course.

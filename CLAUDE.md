@@ -7,6 +7,7 @@ Read these before doing anything:
 - `docs/HANDOFF.md`: where the work stands and what to do next.
 - `docs/design.md`: the approved design. It is the authority when anything conflicts.
 - `docs/roadmap.md`: the six build plans.
+- `docs/context.md`: what the design conversation settled, who decided what, and how Stellar likes to work.
 
 ## Rules for this repo
 
