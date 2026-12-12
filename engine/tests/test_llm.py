@@ -74,3 +74,13 @@ def test_calls_are_streamed_so_long_replies_do_not_time_out(stub_client):
     ClaudeLLM(stub_client, Ledger(5)).complete_json(
         model=MODEL_COURSE, system="s", user="u", schema=FileSummary)
     assert stub_client.used == ["stream"]
+
+
+def test_reply_cut_off_at_the_output_limit_is_not_sent_again(stub_client):
+    from tutor_engine.llm import TruncatedResponseError
+
+    stub_client.replies = ["", ""]
+    llm = ClaudeLLM(stub_client, Ledger(5))
+    with pytest.raises(TruncatedResponseError):
+        llm.complete_json(model="claude-sonnet-5-5", system="s", user="u", schema=FileSummary)
+    assert len(stub_client.requests) == 1

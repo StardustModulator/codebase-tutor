@@ -83,7 +83,8 @@ class _Reply:
     usage = _Usage()
 
     def __init__(self, text):
-        self.content = [_Block(text)]
+        self.content = [_Block(text)] if text else []
+        self.stop_reason = "end_turn" if text else "max_tokens"
 
 
 class _Stream:

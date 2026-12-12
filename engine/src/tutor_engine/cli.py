@@ -20,6 +20,7 @@ from tutor_engine.llm import (
     ClaudeLLM,
     InvalidResponseError,
     Ledger,
+    TruncatedResponseError,
 )
 from tutor_engine.models import SkippedFile, Snapshot
 from tutor_engine.parse_python import ParsedFile, ParseError, parse_python
@@ -167,6 +168,12 @@ def ingest(
             f"Run again with a higher --max-usd to continue from where it stopped."
         )
         raise typer.Exit(3)
+    except TruncatedResponseError as error:
+        typer.echo(
+            f"The course plan was cut off at the output limit: {error}. "
+            f"Raise COURSE_MAX_TOKENS or plan a smaller --subdir."
+        )
+        raise typer.Exit(4)
     except InvalidResponseError as error:
         typer.echo(f"The course plan was rejected twice: {error}")
         raise typer.Exit(4)

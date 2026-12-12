@@ -5,7 +5,7 @@ Written 2026-12-12 at the end of the chat session that designed the product and 
 ## Where things stand
 
 - Design approved: `docs/design.md`.
-- Plan 1 (course engine) tasks 1 to 7 are built in `engine/` with 80 passing tests.
+- Plan 1 (course engine) tasks 1 to 7 are built in `engine/` with 82 passing tests.
 - `--subdir` is built on `tutor estimate` and `tutor ingest` (second session, 2026-12-12).
 - Plan 1 task 8, the quality gate on real repos, has not been run. It needs the real Claude key.
 - Plans 2 to 6 are not written. See `docs/roadmap.md`.
@@ -21,7 +21,7 @@ It does not yet write lessons or cards, mine history, handle languages other tha
 
 - The request shape for effort, `output_config={"effort": "xhigh"}`, and the streaming call `client.messages.stream(...)` come from the documentation. The first real run is the test. If it fails, the fix is in `request_params` and `ClaudeLLM._send` in `engine/src/tutor_engine/llm.py`.
 - Prices in `engine/src/tutor_engine/pricing.py` were read from the pricing page on 2026-12-12.
-- `max_tokens` is 32000 for Sonnet. Thinking at xhigh effort counts toward it. If plans come back cut off, raise it.
+- `max_tokens` is 128000 for Sonnet. Thinking at xhigh effort counts toward it.
 
 ## First test repo: ultralytics
 
@@ -49,7 +49,7 @@ uv run tutor ingest https://github.com/ultralytics/ultralytics --max-usd 15
 
 Measured with `tutor estimate` on 2026-12-12, no key needed: requests `src/requests` 19 files, 6,394 lines; `ultralytics/engine` 8 files, 8,515 lines, 284 symbols; `ultralytics/nn` 33 files, 12,090 lines, 637 symbols; whole repo 258 files, 90,732 lines, 3,815 symbols. The graph alone is about 270,000 tokens of planning input for the whole repo, against about 18,000 for `ultralytics/engine`.
 
-Watch on the first live run: Haiku 5.5 thinks by default and `SUMMARY_MAX_TOKENS` is 4000, and Sonnet at xhigh thinks inside `COURSE_MAX_TOKENS` of 32000. `ClaudeLLM._send` does not read `stop_reason`, so a reply cut off at the limit shows up as "summary failed" in `report.json` or as exit code 4. If either appears, raise the limit in `engine/src/tutor_engine/llm.py` before changing a prompt.
+First live run (requests `src/requests`, 2026-12-12) failed with exit 4 and an empty reply: Sonnet at xhigh spent all 32000 output tokens on thinking, twice. Since then `ClaudeLLM._send` raises `TruncatedResponseError` on `stop_reason` `max_tokens` without a second paid attempt, `COURSE_MAX_TOKENS` is 128000 and `SUMMARY_MAX_TOKENS` is 16000. A second live run has not happened yet.
 
 Read `courses/ultralytics-<commit>/course.md`, score it with `engine/docs/quality-rubric.md`, and record the run in `engine/docs/quality-notes.md`. Exit code 3 (spend cap) or 5 (API failure) keeps finished summaries; run the same command again to continue.
 

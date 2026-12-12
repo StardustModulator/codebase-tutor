@@ -128,3 +128,17 @@ def test_cli_api_failure_exits_5_and_says_rerun(git_tinyrepo, tmp_path, monkeypa
     monkeypatch.setattr(cli, "make_llm", lambda m: (FakeLLM(handler), Ledger(m)))
     result = CliRunner().invoke(app, ["ingest", str(git_tinyrepo), "--out", str(tmp_path)])
     assert result.exit_code == 5 and "Run the same command again" in result.output
+
+
+def test_cli_cut_off_plan_exits_4_and_names_the_output_limit(git_tinyrepo, tmp_path, monkeypatch):
+    from tutor_engine.llm import TruncatedResponseError
+    from tutor_engine.models import CoursePlan
+
+    def handler(model, user, schema):
+        if schema is CoursePlan:
+            raise TruncatedResponseError("cut off")
+        return good_handler(model, user, schema)
+
+    monkeypatch.setattr(cli, "make_llm", lambda m: (FakeLLM(handler), Ledger(m)))
+    result = CliRunner().invoke(app, ["ingest", str(git_tinyrepo), "--out", str(tmp_path)])
+    assert result.exit_code == 4 and "output limit" in result.output

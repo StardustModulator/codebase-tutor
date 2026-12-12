@@ -10,8 +10,8 @@ from tutor_engine.pricing import cost_usd
 MODEL_SUMMARY = "claude-haiku-5-5"
 MODEL_COURSE = "claude-sonnet-5-5"
 COURSE_EFFORT = "xhigh"
-COURSE_MAX_TOKENS = 32000
-SUMMARY_MAX_TOKENS = 4000
+COURSE_MAX_TOKENS = 128000
+SUMMARY_MAX_TOKENS = 16000
 
 T = TypeVar("T", bound=BaseModel)
 _FENCE = re.compile(r"```(?:json)?\s*\n(.*?)```", re.DOTALL)
@@ -22,6 +22,10 @@ class BudgetExceededError(Exception):
 
 
 class InvalidResponseError(Exception):
+    pass
+
+
+class TruncatedResponseError(InvalidResponseError):
     pass
 
 
@@ -97,6 +101,10 @@ class ClaudeLLM:
                 cost_usd=cost_usd(params["model"], fresh, usage.output_tokens, cache_read),
             )
         )
+        if getattr(reply, "stop_reason", None) == "max_tokens":
+            raise TruncatedResponseError(
+                f"the reply used all {params['max_tokens']} output tokens, thinking included"
+            )
         return "".join(b.text for b in reply.content if b.type == "text")
 
     def complete_json(self, *, model, system, user, schema, check=None):
