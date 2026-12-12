@@ -1,3 +1,4 @@
+import hashlib
 from pathlib import Path
 
 from tutor_engine.llm import LLM, MODEL_SUMMARY, InvalidResponseError
@@ -47,12 +48,13 @@ def summarise_repo(
     store = cache_dir / "summaries"
     store.mkdir(parents=True, exist_ok=True)
     symbols = {p.path: p.symbols for p in parsed}
+    prompt_key = hashlib.sha256(PROMPT.encode("utf-8")).hexdigest()[:8]
     summaries: list[FileSummary] = []
     skipped: list[SkippedFile] = []
     for file in snapshot.files:
         if file.path not in symbols:
             continue
-        cached = store / f"{file.sha256}.json"
+        cached = store / f"{file.sha256}-{prompt_key}.json"
         if cached.exists():
             summary = FileSummary.model_validate_json(cached.read_text())
             if summary.path == file.path:

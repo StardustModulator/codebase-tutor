@@ -53,3 +53,14 @@ def test_cli_budget_stop_then_rerun_resumes(git_tinyrepo, tmp_path, monkeypatch)
     second = CliRunner().invoke(app, ["ingest", str(git_tinyrepo), "--out", str(tmp_path)])
     assert second.exit_code == 0
     assert len([c for c in llm.calls if c.model == "claude-haiku-5-5"]) == 1
+
+
+def test_cli_api_failure_exits_5_and_says_rerun(git_tinyrepo, tmp_path, monkeypatch):
+    import anthropic
+
+    def handler(model, user, schema):
+        raise anthropic.APIConnectionError(request=None)
+
+    monkeypatch.setattr(cli, "make_llm", lambda m: (FakeLLM(handler), Ledger(m)))
+    result = CliRunner().invoke(app, ["ingest", str(git_tinyrepo), "--out", str(tmp_path)])
+    assert result.exit_code == 5 and "Run the same command again" in result.output

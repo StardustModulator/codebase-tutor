@@ -67,3 +67,10 @@ def test_each_call_is_recorded_with_its_cost(stub_client):
     ClaudeLLM(stub_client, ledger).complete_json(
         model=MODEL_SUMMARY, system="s", user="u", schema=FileSummary)
     assert len(ledger.entries) == 1 and ledger.total_usd == pytest.approx(0.00015)
+
+
+def test_calls_are_streamed_so_long_replies_do_not_time_out(stub_client):
+    stub_client.replies = [GOOD]
+    ClaudeLLM(stub_client, Ledger(5)).complete_json(
+        model=MODEL_COURSE, system="s", user="u", schema=FileSummary)
+    assert stub_client.used == ["stream"]

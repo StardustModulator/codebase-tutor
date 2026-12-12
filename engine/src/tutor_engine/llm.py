@@ -83,7 +83,8 @@ class ClaudeLLM:
 
     def _send(self, params: dict) -> str:
         self.ledger.check()
-        reply = self.client.messages.create(**params)
+        with self.client.messages.stream(**params) as stream:
+            reply = stream.get_final_message()
         usage = reply.usage
         cache_read = getattr(usage, "cache_read_input_tokens", 0) or 0
         fresh = usage.input_tokens + (getattr(usage, "cache_creation_input_tokens", 0) or 0)

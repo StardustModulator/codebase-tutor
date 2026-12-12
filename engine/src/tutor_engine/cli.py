@@ -2,6 +2,7 @@ import json
 import os
 from pathlib import Path
 
+import anthropic
 import typer
 
 from tutor_engine.fetch import NoSourceFilesError, RepoTooLargeError, clone_snapshot
@@ -42,8 +43,6 @@ def make_llm(max_usd: float) -> tuple[LLM, Ledger]:
     key = os.environ.get("ANTHROPIC_API_KEY")
     if not key:
         raise MissingKeyError("ANTHROPIC_API_KEY is not set")
-    import anthropic
-
     ledger = Ledger(max_usd)
     return ClaudeLLM(anthropic.Anthropic(api_key=key), ledger), ledger
 
@@ -154,4 +153,10 @@ def ingest(
     except InvalidResponseError as error:
         typer.echo(f"The course plan was rejected twice: {error}")
         raise typer.Exit(4)
+    except anthropic.APIError as error:
+        typer.echo(
+            f"The Claude API call failed: {error}. Finished summaries are kept. "
+            f"Run the same command again to continue."
+        )
+        raise typer.Exit(5)
     typer.echo(f"Course written to {course_dir} for {ledger.total_usd:.2f} USD")

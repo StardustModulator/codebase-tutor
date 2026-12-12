@@ -63,3 +63,13 @@ def test_budget_error_keeps_finished_work(tiny_snapshot, tiny_parsed, tmp_path):
     with pytest.raises(BudgetExceededError):
         summarise_repo(FakeLLM(budget_out_after(1)), tiny_snapshot, tiny_parsed, tmp_path)
     assert len(list((tmp_path / "summaries").glob("*.json"))) == 1
+
+
+def test_changing_the_prompt_bypasses_old_cache(tiny_snapshot, tiny_parsed, tmp_path, monkeypatch):
+    from tutor_engine import summarise
+
+    summarise_repo(FakeLLM(good_handler), tiny_snapshot, tiny_parsed, tmp_path)
+    monkeypatch.setattr(summarise, "PROMPT", summarise.PROMPT + "\nBe brief.")
+    llm = FakeLLM(good_handler)
+    summarise_repo(llm, tiny_snapshot, tiny_parsed, tmp_path)
+    assert len(llm.calls) == 3

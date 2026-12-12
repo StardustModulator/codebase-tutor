@@ -76,15 +76,36 @@ class _Reply:
         self.content = [_Block(text)]
 
 
+class _Stream:
+    def __init__(self, reply):
+        self.reply = reply
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *exc):
+        return False
+
+    def get_final_message(self):
+        return self.reply
+
+
 class StubClient:
     def __init__(self):
         self.replies: list[str] = []
         self.requests: list[dict] = []
+        self.used: list[str] = []
         self.messages = self
 
     def create(self, **params):
+        self.used.append("create")
         self.requests.append(params)
         return _Reply(self.replies[len(self.requests) - 1])
+
+    def stream(self, **params):
+        self.used.append("stream")
+        self.requests.append(params)
+        return _Stream(_Reply(self.replies[len(self.requests) - 1]))
 
 
 @pytest.fixture
