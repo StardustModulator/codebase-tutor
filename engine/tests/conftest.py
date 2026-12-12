@@ -90,3 +90,17 @@ class StubClient:
 @pytest.fixture
 def stub_client():
     return StubClient()
+
+
+@pytest.fixture
+def tiny_snapshot(tinyrepo):
+    from tutor_engine.fetch import scan_files
+    from tutor_engine.models import Snapshot
+
+    files, skipped = scan_files(tinyrepo)
+    return Snapshot(repo="tinyrepo", commit="0" * 40, root=tinyrepo, files=files, skipped=skipped)
+
+
+@pytest.fixture
+def tiny_files(tiny_snapshot):
+    return {f.path: f for f in tiny_snapshot.files}
