@@ -39,3 +39,17 @@ def git_empty_repo(tmp_path_factory) -> Path:
     path = tmp_path_factory.mktemp("src") / "emptyrepo"
     write(path / "README.md", "nothing here\n")
     return make_git_repo(path)
+
+
+@pytest.fixture
+def tiny_parsed(tinyrepo):
+    from tutor_engine.parse_python import parse_python
+
+    return [parse_python(p.name, p.read_text()) for p in sorted(tinyrepo.glob("*.py"))]
+
+
+@pytest.fixture
+def tiny_graph(tiny_parsed):
+    from tutor_engine.graph import build_graph
+
+    return build_graph(tiny_parsed)
