@@ -38,6 +38,7 @@ class Snapshot(BaseModel):
     root: Path
     files: list[SourceFile]
     skipped: list[SkippedFile]
+    subdir: str | None = None
 
 
 class Symbol(BaseModel):

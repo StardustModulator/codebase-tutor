@@ -8,6 +8,7 @@ from tutor_engine.summarise import citation_problems
 MAX_TOY_LINES = 40
 MAX_CONCEPTS_PER_STAGE = 3
 PROMPT = (Path(__file__).parent / "prompts" / "plan.md").read_text()
+SCOPE_NOTE = (Path(__file__).parent / "prompts" / "scope.md").read_text().strip()
 
 
 def _has_cycle(prerequisites: dict[str, list[str]]) -> bool:
@@ -125,12 +126,15 @@ def plan_course(
     summaries: list[FileSummary],
     readme: str | None,
     files: dict[str, SourceFile],
+    subdir: str | None = None,
 ) -> CoursePlan:
     line_counts = "\n".join(f"- {f.path}: {f.line_count} lines" for f in files.values())
     user = (
         f"README:\n{readme or 'none'}\n\nFiles:\n{line_counts}\n\n"
         f"File summaries:\n{_summaries_text(summaries)}\n\n{_graph_text(graph)}"
     )
+    if subdir:
+        user = SCOPE_NOTE.format(subdir=subdir) + "\n\n" + user
     return llm.complete_json(
         model=MODEL_COURSE,
         system=PROMPT,

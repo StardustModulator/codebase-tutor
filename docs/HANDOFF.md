@@ -5,7 +5,8 @@ Written 2026-12-12 at the end of the chat session that designed the product and 
 ## Where things stand
 
 - Design approved: `docs/design.md`.
-- Plan 1 (course engine) tasks 1 to 7 are built in `engine/` with 63 passing tests.
+- Plan 1 (course engine) tasks 1 to 7 are built in `engine/` with 80 passing tests.
+- `--subdir` is built on `tutor estimate` and `tutor ingest` (second session, 2026-12-12).
 - Plan 1 task 8, the quality gate on real repos, has not been run. It needs the real Claude key.
 - Plans 2 to 6 are not written. See `docs/roadmap.md`.
 - No independent code review has been done. The author reviewed its own work.
@@ -30,7 +31,7 @@ Stellar chose https://github.com/ultralytics/ultralytics. `tutor estimate` on 20
 2. The engine was sized for repos of 2,000 to 15,000 lines. For ultralytics the single planning call carries every file summary and every symbol and edge, and must return a plan with dozens of concepts. It may exceed the output limit or produce a shallow plan.
 3. So do these in order:
    - Run once on a small repo first (2,000 to 15,000 lines) to prove the live API calls work for a few cents.
-   - Add a `--subdir` option to `tutor estimate` and `tutor ingest` that limits the scan to one directory (the design already says large repos pick a subdirectory). Test first.
+   - Done: `--subdir` limits the scan to one directory. Paths stay relative to the repo root, so citations, imports and the summary cache match a whole-repo run. The course goes to `courses/<repo>-<commit>-<subdir with dashes>/`. The planner is told the scope through `prompts/scope.md`.
    - Run on one ultralytics package, for example `ultralytics/engine` or `ultralytics/nn`, and score it with the rubric.
    - Then try the whole repo. If the plan is weak or cut off, the next step is planning in two levels: a plan per package, then one call that orders the packages and links their concepts.
 
@@ -40,9 +41,15 @@ Stellar chose https://github.com/ultralytics/ultralytics. `tutor estimate` on 20
 cd engine
 uv sync
 export ANTHROPIC_API_KEY=...        # in your own shell, never pasted into a chat
-uv run tutor estimate https://github.com/ultralytics/ultralytics
+uv run tutor ingest https://github.com/psf/requests --subdir src/requests --max-usd 3
+uv run tutor ingest https://github.com/ultralytics/ultralytics --subdir ultralytics/engine --max-usd 5
+uv run tutor ingest https://github.com/ultralytics/ultralytics --subdir ultralytics/nn --max-usd 5
 uv run tutor ingest https://github.com/ultralytics/ultralytics --max-usd 15
 ```
+
+Measured with `tutor estimate` on 2026-12-12, no key needed: requests `src/requests` 19 files, 6,394 lines; `ultralytics/engine` 8 files, 8,515 lines, 284 symbols; `ultralytics/nn` 33 files, 12,090 lines, 637 symbols; whole repo 258 files, 90,732 lines, 3,815 symbols. The graph alone is about 270,000 tokens of planning input for the whole repo, against about 18,000 for `ultralytics/engine`.
+
+Watch on the first live run: Haiku 5.5 thinks by default and `SUMMARY_MAX_TOKENS` is 4000, and Sonnet at xhigh thinks inside `COURSE_MAX_TOKENS` of 32000. `ClaudeLLM._send` does not read `stop_reason`, so a reply cut off at the limit shows up as "summary failed" in `report.json` or as exit code 4. If either appears, raise the limit in `engine/src/tutor_engine/llm.py` before changing a prompt.
 
 Read `courses/ultralytics-<commit>/course.md`, score it with `engine/docs/quality-rubric.md`, and record the run in `engine/docs/quality-notes.md`. Exit code 3 (spend cap) or 5 (API failure) keeps finished summaries; run the same command again to continue.
 

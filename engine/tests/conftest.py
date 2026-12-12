@@ -35,6 +35,16 @@ def git_tinyrepo(tmp_path_factory) -> Path:
 
 
 @pytest.fixture
+def git_nested_repo(tmp_path_factory) -> Path:
+    path = tmp_path_factory.mktemp("src") / "nestedrepo"
+    shutil.copytree(FIXTURE, path / "pkg" / "core")
+    (path / "pkg" / "core" / "README.md").rename(path / "README.md")
+    write(path / "tools" / "extra.py", "a = 1\n")
+    write(path / "docs" / "guide.md", "words only\n")
+    return make_git_repo(path)
+
+
+@pytest.fixture
 def git_empty_repo(tmp_path_factory) -> Path:
     path = tmp_path_factory.mktemp("src") / "emptyrepo"
     write(path / "README.md", "nothing here\n")

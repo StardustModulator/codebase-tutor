@@ -17,6 +17,15 @@ def good_handler(model, user, schema):
     return FileSummary(path=path, purpose=f"Purpose of {path}.", points=[point])
 
 
+def plans_under(prefix):
+    def handler(model, user, schema):
+        if schema is CoursePlan:
+            return valid_plan(prefix=prefix)
+        return good_handler(model, user, schema)
+
+    return handler
+
+
 def fails_for(bad_path):
     def handler(model, user, schema):
         if schema is FileSummary and _path(user) == bad_path:

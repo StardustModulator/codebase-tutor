@@ -5,7 +5,12 @@ from pathlib import Path
 import anthropic
 import typer
 
-from tutor_engine.fetch import NoSourceFilesError, RepoTooLargeError, clone_snapshot
+from tutor_engine.fetch import (
+    NoSourceFilesError,
+    RepoTooLargeError,
+    SubdirNotFoundError,
+    clone_snapshot,
+)
 from tutor_engine.graph import build_graph
 from tutor_engine.llm import (
     LLM,
@@ -48,7 +53,10 @@ def make_llm(max_usd: float) -> tuple[LLM, Ledger]:
 
 
 def _course_dir(snapshot: Snapshot, out_dir: Path) -> Path:
-    return out_dir / f"{snapshot.root.name}-{snapshot.commit[:8]}"
+    name = f"{snapshot.root.name}-{snapshot.commit[:8]}"
+    if snapshot.subdir:
+        name += "-" + snapshot.subdir.replace("/", "-")
+    return out_dir / name
 
 
 def _write_report(course_dir: Path, skipped: list[SkippedFile], ledger: Ledger) -> None:
@@ -83,7 +91,7 @@ def build_course(snapshot: Snapshot, out_dir: Path, llm: LLM, ledger: Ledger) ->
         )
         kept = {p.path for p in parsed}
         files = {f.path: f for f in snapshot.files if f.path in kept}
-        plan = plan_course(llm, graph, summaries, readme, files)
+        plan = plan_course(llm, graph, summaries, readme, files, snapshot.subdir)
         course_dir.mkdir(parents=True, exist_ok=True)
         (course_dir / "course.json").write_text(plan.model_dump_json(indent=2))
         (course_dir / "graph.json").write_text(graph.model_dump_json(indent=2))
@@ -98,15 +106,22 @@ def build_course(snapshot: Snapshot, out_dir: Path, llm: LLM, ledger: Ledger) ->
     return course_dir
 
 
-def run_ingest(repo: str, out_dir: Path, llm: LLM, ledger: Ledger, ref: str | None = None) -> Path:
-    snapshot = clone_snapshot(repo, out_dir / ".cache", ref)
+def run_ingest(
+    repo: str,
+    out_dir: Path,
+    llm: LLM,
+    ledger: Ledger,
+    ref: str | None = None,
+    subdir: str | None = None,
+) -> Path:
+    snapshot = clone_snapshot(repo, out_dir / ".cache", ref, subdir)
     return build_course(snapshot, out_dir, llm, ledger)
 
 
-def _snapshot_or_exit(repo: str, out: Path, ref: str | None) -> Snapshot:
+def _snapshot_or_exit(repo: str, out: Path, ref: str | None, subdir: str | None = None) -> Snapshot:
     try:
-        return clone_snapshot(repo, out / ".cache", ref)
-    except (NoSourceFilesError, RepoTooLargeError) as error:
+        return clone_snapshot(repo, out / ".cache", ref, subdir)
+    except (NoSourceFilesError, RepoTooLargeError, SubdirNotFoundError) as error:
         typer.echo(f"Cannot build a course: {error}")
         raise typer.Exit(2)
 
@@ -121,8 +136,9 @@ def estimate(
     repo: str,
     out: Path = typer.Option(Path("courses"), help="Working folder"),
     ref: str | None = typer.Option(None, help="Branch, tag or commit"),
+    subdir: str | None = typer.Option(None, help="Only this directory of the repository"),
 ) -> None:
-    typer.echo(_describe(_snapshot_or_exit(repo, out, ref)))
+    typer.echo(_describe(_snapshot_or_exit(repo, out, ref, subdir)))
 
 
 @app.command()
@@ -131,8 +147,9 @@ def ingest(
     out: Path = typer.Option(Path("courses"), help="Where courses are written"),
     max_usd: float = typer.Option(5.0, "--max-usd", help="Spend cap for this run"),
     ref: str | None = typer.Option(None, help="Branch, tag or commit"),
+    subdir: str | None = typer.Option(None, help="Only this directory of the repository"),
 ) -> None:
-    snapshot = _snapshot_or_exit(repo, out, ref)
+    snapshot = _snapshot_or_exit(repo, out, ref, subdir)
     typer.echo(_describe(snapshot))
     try:
         llm, ledger = make_llm(max_usd)

@@ -16,12 +16,13 @@ def valid_plan(
     toy_code: str = TOY,
     symbols: dict[str, list[str]] | None = None,
     concepts_in_stage_one: int = 1,
+    prefix: str = "",
 ) -> CoursePlan:
     prerequisites = prerequisites or {"store": [], "commands": ["store"]}
     symbols = symbols or {}
     defaults = {
-        "store": ("store.py", ["store.py::Store"]),
-        "commands": ("commands.py", ["commands.py::dispatch"]),
+        "store": (f"{prefix}store.py", [f"{prefix}store.py::Store"]),
+        "commands": (f"{prefix}commands.py", [f"{prefix}commands.py::dispatch"]),
     }
     concepts = [
         Concept(
@@ -41,8 +42,8 @@ def valid_plan(
             name=f"Extra {i}",
             gist="Filler concept.",
             prerequisites=[],
-            symbols=["store.py::Store"],
-            citations=[Citation(path="store.py", lines=LineRange(start=1, end=2))],
+            symbols=[f"{prefix}store.py::Store"],
+            citations=[Citation(path=f"{prefix}store.py", lines=LineRange(start=1, end=2))],
         )
         for i in range(concepts_in_stage_one - 1)
     ]
