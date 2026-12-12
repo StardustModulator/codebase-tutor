@@ -53,3 +53,40 @@ def tiny_graph(tiny_parsed):
     from tutor_engine.graph import build_graph
 
     return build_graph(tiny_parsed)
+
+
+class _Usage:
+    input_tokens = 1000
+    output_tokens = 100
+    cache_read_input_tokens = 0
+    cache_creation_input_tokens = 0
+
+
+class _Block:
+    type = "text"
+
+    def __init__(self, text):
+        self.text = text
+
+
+class _Reply:
+    usage = _Usage()
+
+    def __init__(self, text):
+        self.content = [_Block(text)]
+
+
+class StubClient:
+    def __init__(self):
+        self.replies: list[str] = []
+        self.requests: list[dict] = []
+        self.messages = self
+
+    def create(self, **params):
+        self.requests.append(params)
+        return _Reply(self.replies[len(self.requests) - 1])
+
+
+@pytest.fixture
+def stub_client():
+    return StubClient()
